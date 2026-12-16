@@ -14,7 +14,9 @@ mvn -q -f "$ROOT/pom.xml" package -DskipTests || {
 
 JAR="$(ls "$ROOT"/target/*-jar-with-dependencies.jar | head -1)"
 rm -rf "$STAGING"
-mkdir -p "$STAGING/usr/lib/$PKG" "$STAGING/DEBIAN" "$STAGING/lib/systemd/system"
+mkdir -p "$STAGING/usr/lib/$PKG" "$STAGING/usr/share/panelsdcc/packages" \
+  "$STAGING/DEBIAN" "$STAGING/lib/systemd/system"
+install -m 644 "$ROOT/panels-package.json" "$STAGING/usr/share/panelsdcc/packages/${PKG}.json"
 cp "$JAR" "$STAGING/usr/lib/$PKG/"
 cp "$ROOT/debian/panelsdcc-adapter-jmri.service" "$STAGING/lib/systemd/system/"
 
@@ -22,8 +24,8 @@ cat > "$STAGING/DEBIAN/control" <<EOF
 Package: $PKG
 Version: $VERSION
 Architecture: all
-Depends: default-jre-headless (>= 11), panelsdcc-connect (>= 3.0)
-Conflicts: panelsdcc-connect (<< 3.0)
+Depends: default-jre-headless (>= 11), panelsdcc-connect (>= 1.0)
+Conflicts: panelsdcc-connect (<< 1.0)
 Description: Panels JMRI command-station adapter (WebSocket client)
 EOF
 

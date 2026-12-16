@@ -1,0 +1,7 @@
+{
+  "id": "panelsdcc-adapter-jmri",
+  "name": "JMRI command station",
+  "kind": "adapter",
+  "unit": "panelsdcc-adapter-jmri.service",
+  "configurePort": 9102
+}
