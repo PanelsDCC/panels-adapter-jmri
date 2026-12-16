@@ -1,0 +1,164 @@
+{
+  "devices": [
+    {
+      "name": "Hornby Elite",
+      "vendorId": "0x04d8",
+      "productId": "0x000a",
+      "systemType": "xnet-elite",
+      "defaultPort": null,
+      "config": {
+        "baudRate": "19200",
+        "flowControl": "none"
+      },
+      "descriptionPatterns": ["lenz", "xpressnet", "elite"]
+    },
+    {
+      "name": "LENZ USB",
+      "vendorId": "0x04d8",
+      "productId": "0x0721",
+      "systemType": "xnet-lenz-usb",
+      "defaultPort": null,
+      "config": {
+        "baudRate": "9600",
+        "flowControl": "none"
+      },
+      "descriptionPatterns": ["lenz", "xpressnet"]
+    },
+    {
+      "name": "MERG USB",
+      "vendorId": "0x04d8",
+      "productId": "0xf80c",
+      "systemType": "merg-usb",
+      "defaultPort": null,
+      "config": {
+        "baudRate": "57600"
+      },
+      "descriptionPatterns": ["merg"]
+    },
+    {
+      "name": "NCE USB",
+      "vendorId": "0x10c4",
+      "productId": "0xea60",
+      "systemType": "nce-usb",
+      "defaultPort": null,
+      "config": {},
+      "descriptionPatterns": ["nce"]
+    },
+    {
+      "name": "NCE Serial",
+      "vendorId": "0x0403",
+      "productId": "0x6015",
+      "systemType": "nce-serial",
+      "defaultPort": null,
+      "config": {},
+      "descriptionPatterns": ["nce"]
+    },
+    {
+      "name": "NCE Serial (Prolific)",
+      "vendorId": "0x067b",
+      "productId": "0x2303",
+      "systemType": "nce-serial",
+      "defaultPort": null,
+      "config": {},
+      "descriptionPatterns": ["nce"]
+    },
+    {
+      "name": "DCC++ (Arduino Uno)",
+      "vendorId": "0x2341",
+      "productId": "0x0042",
+      "systemType": "dccpp",
+      "defaultPort": null,
+      "config": {
+        "baudRate": "115200"
+      },
+      "descriptionPatterns": ["dcc++", "dccpp", "arduino"]
+    },
+    {
+      "name": "DCC++ (Arduino Leonardo)",
+      "vendorId": "0x2341",
+      "productId": "0x0043",
+      "systemType": "dccpp",
+      "defaultPort": null,
+      "config": {
+        "baudRate": "115200"
+      },
+      "descriptionPatterns": ["dcc++", "dccpp", "arduino"]
+    },
+    {
+      "name": "Arduino Nano ESP32",
+      "vendorId": "0x2341",
+      "productId": "0x0070",
+      "systemType": "usb-serial-candidate",
+      "needsProbe": true,
+      "defaultPort": null,
+      "config": {
+        "baudRate": "9600",
+        "boardType": "nano-esp32"
+      },
+      "descriptionPatterns": ["nano esp32"]
+    },
+    {
+      "name": "USB Serial (CH340)",
+      "vendorId": "0x1a86",
+      "productId": "0x7523",
+      "systemType": "usb-serial-candidate",
+      "needsProbe": true,
+      "defaultPort": null,
+      "config": {
+        "baudRate": "115200"
+      },
+      "descriptionPatterns": ["dcc++", "dccpp"]
+    },
+    {
+      "name": "PanelsDCC Node",
+      "vendorId": "0x1a86",
+      "productId": "0x7523",
+      "systemType": "panelsdcc-node",
+      "needsProbe": false,
+      "defaultPort": null,
+      "config": {
+        "baudRate": "9600"
+      },
+      "descriptionPatterns": ["panelsdcc node"]
+    },
+    {
+      "name": "ESP32-S3 USB CDC / JTAG (bootloader or CSB1)",
+      "vendorId": "0x303a",
+      "productId": "0x1001",
+      "systemType": "usb-serial-candidate",
+      "needsProbe": true,
+      "defaultPort": null,
+      "config": {
+        "baudRate": "115200"
+      },
+      "descriptionPatterns": ["dcc-ex", "dcc++", "dccpp", "csb1", "espressif", "usb jtag"]
+    },
+    {
+      "name": "SPROG IIv3",
+      "vendorId": "0x04d8",
+      "productId": "0xf91c",
+      "systemType": "sprog",
+      "defaultPort": null,
+      "config": {},
+      "descriptionPatterns": ["sprog"]
+    },
+    {
+      "name": "SPROG 3",
+      "vendorId": "0x04d8",
+      "productId": "0xfbb3",
+      "systemType": "sprog",
+      "defaultPort": null,
+      "config": {},
+      "descriptionPatterns": ["sprog"]
+    },
+    {
+      "name": "LocoBuffer-USB",
+      "vendorId": "0x0403",
+      "productId": "0x6001",
+      "systemType": "locobuffer-usb",
+      "defaultPort": null,
+      "config": {},
+      "descriptionPatterns": ["locobuffer"]
+    }
+  ]
+}

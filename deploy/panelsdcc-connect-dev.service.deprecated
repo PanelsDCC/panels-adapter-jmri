@@ -1,0 +1,22 @@
+# RETIRED — panels-dev uses panelsdcc-connect.service (.deb) only. Do not install this unit.
+[Unit]
+Description=panelsDCC-connect dev runtime (DEPRECATED — do not use on panels-dev)
+After=network.target
+
+[Service]
+Type=simple
+User=davetaz
+Group=davetaz
+WorkingDirectory=/home/davetaz/panelsdcc-connect-runtime
+Environment=JMRI_HOME=/opt/jmri/current
+Environment=JAVA_OPTS=-Xmx512m
+Environment=PANELS_BLE_NODE_SCRIPT=/home/davetaz/hm6010/scripts/panels-ble-node.py
+ExecStart=/home/davetaz/panelsdcc-connect-runtime/run.sh 9000
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=panelsdcc-connect-dev
+
+[Install]
+WantedBy=multi-user.target

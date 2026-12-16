@@ -1,0 +1,9 @@
+usr/lib/panelsdcc-connect/*.jar usr/lib/panelsdcc-connect/
+usr/local/bin/jmri-install usr/local/bin/
+usr/local/bin/panelsdcc-connect-updater usr/local/bin/
+usr/local/bin/panelsdcc-hm7000-ble-updater usr/local/bin/
+usr/local/bin/panelsdcc-connect-wifi usr/local/bin/
+usr/share/panelsdcc-connect/images usr/share/panelsdcc-connect/
+etc/sudoers.d/panelsdcc-connect-updater etc/sudoers.d/
+lib/systemd/system/panelsdcc-connect.service lib/systemd/system/
+lib/systemd/system/panelsdcc-connect-wifi-fallback.service lib/systemd/system/

@@ -1,0 +1,17 @@
+[Unit]
+Description=Panels JMRI DCC adapter (Connect WebSocket client)
+After=network.target panelsdcc-connect.service
+Wants=panelsdcc-connect.service
+
+[Service]
+Type=simple
+User=dcc-io
+Group=dcc-io
+Environment=CONNECT_WS_URL=ws://127.0.0.1:9001/json
+Environment=JMRI_HOME=/opt/jmri/current
+ExecStart=/bin/bash -c 'JAR=$$(ls /usr/lib/panelsdcc-adapter-jmri/panelsDCC-connect-*-jar-with-dependencies.jar 2>/dev/null | head -1); CLASSPATH="$$JAR:$$JMRI_HOME/jmri.jar"; for f in $$JMRI_HOME/lib/*.jar; do [ -f "$$f" ] && CLASSPATH="$$CLASSPATH:$$f"; done; exec /usr/bin/java -cp "$$CLASSPATH" cc.panelsd.connect.daemon.JmriAdapterMain'
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,34 @@
+#!/bin/bash
+# Install an HM7000 adapter .deb uploaded by Connect. The gateway itself is the
+# panelsdcc-adapter-hm7000 package, not part of the JMRI adapter.
+set -euo pipefail
+DATA="${PANELSDCC_CONNECT_DATA:-/var/lib/panelsdcc-connect}"
+DEB="$DATA/addons/hm7000-ble-pending.deb"
+STATUS="$DATA/addons/hm7000-ble.json"
+mode="${1:-check}"
+
+write_status() {
+  mkdir -p "$(dirname "$STATUS")"
+  cat > "$STATUS" <<EOF
+{"addon":"hm7000-ble","state":"$1","message":"$2"}
+EOF
+}
+
+case "$mode" in
+  install-local)
+    if [ ! -f "$DEB" ]; then
+      write_status error "No HM7000 package uploaded"
+      echo "No hm7000-ble-pending.deb" >&2
+      exit 1
+    fi
+    dpkg -i "$DEB"
+    write_status success "Installed HM7000 package"
+    ;;
+  check|install)
+    write_status idle "Install panelsdcc-adapter-hm7000 from its own package"
+    ;;
+  *)
+    echo "Usage: panelsdcc-hm7000-ble-updater check|install|install-local" >&2
+    exit 2
+    ;;
+esac

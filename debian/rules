@@ -1,0 +1,75 @@
+#!/usr/bin/make -f
+
+export DH_VERBOSE = 1
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+# Load version from version.sh
+VERSION_INFO := $(shell bash version.sh all)
+MAVEN_VERSION := $(shell bash version.sh maven)
+DEBIAN_VERSION := $(shell bash version.sh debian)
+DEBIAN_FULL_VERSION := $(shell bash version.sh debian-full)
+JAR_FILENAME := $(shell bash version.sh jar-filename)
+
+%:
+	dh $@
+
+override_dh_usrlocal:
+	# Skip dh_usrlocal - we want to keep jmri-install in /usr/local/bin
+
+override_dh_auto_build:
+	# Build the JAR using Maven
+	# Note: We don't need JMRI at build time for the package
+	# JMRI will be installed separately via jmri-install script
+	# Use a local Maven repository in the build directory to avoid permission issues with fakeroot
+	mvn clean package -DskipTests -Dmaven.repo.local=$$(pwd)/.m2/repository || true
+	# If build fails due to missing JMRI, that's OK - we'll handle it at runtime
+
+override_dh_auto_install:
+	# Install the JAR file to debian/tmp (where dh_install expects it)
+	mkdir -p debian/tmp/usr/lib/panelsdcc-connect
+	cp target/$(JAR_FILENAME) \
+	   debian/tmp/usr/lib/panelsdcc-connect/ || \
+	   echo "Warning: JAR file not found. Package may be incomplete."
+	
+	# Install JMRI installation script
+	mkdir -p debian/tmp/usr/local/bin
+	cp scripts/jmri-install debian/tmp/usr/local/bin/
+	chmod +x debian/tmp/usr/local/bin/jmri-install
+	cp scripts/panelsdcc-connect-updater debian/tmp/usr/local/bin/
+	chmod +x debian/tmp/usr/local/bin/panelsdcc-connect-updater
+	cp scripts/panelsdcc-hm7000-ble-updater debian/tmp/usr/local/bin/
+	chmod +x debian/tmp/usr/local/bin/panelsdcc-hm7000-ble-updater
+	cp scripts/panelsdcc-connect-wifi debian/tmp/usr/local/bin/
+	chmod +x debian/tmp/usr/local/bin/panelsdcc-connect-wifi
+
+	# Prebuilt node images (avrdude / esptool). Sketch sources stay in git only.
+	mkdir -p debian/tmp/usr/share/panelsdcc-connect/images
+	cp -a firmware/images/. debian/tmp/usr/share/panelsdcc-connect/images/
+	rm -rf debian/tmp/usr/share/panelsdcc-connect/images/build
+
+	# HM6010 BLE tooling: hm6010/configurator + hm6010/scripts/panels-ble-node.py (not connect deb).
+	
+	# sudoers fragment for web-triggered dpkg install (dcc-io -> updater script)
+	mkdir -p debian/tmp/etc/sudoers.d
+	cp debian/panelsdcc-connect.sudoers debian/tmp/etc/sudoers.d/panelsdcc-connect-updater
+	chmod 440 debian/tmp/etc/sudoers.d/panelsdcc-connect-updater
+	
+	# Install systemd service file (with version substitution)
+	mkdir -p debian/tmp/lib/systemd/system
+	test -f debian/panelsdcc-connect.service || (echo "ERROR: debian/panelsdcc-connect.service not found" >&2; exit 1)
+	# Get JAR filename and replace placeholder
+	JAR_FILE=$$(cd $$(pwd) && bash version.sh jar-filename); \
+	echo "Replacing JAR_FILENAME_PLACEHOLDER with: $$JAR_FILE"; \
+	sed "s|JAR_FILENAME_PLACEHOLDER|$$JAR_FILE|g" \
+		debian/panelsdcc-connect.service > debian/tmp/lib/systemd/system/panelsdcc-connect.service; \
+	echo "Verifying replacement:"; \
+	grep -q "JAR_FILENAME_PLACEHOLDER" debian/tmp/lib/systemd/system/panelsdcc-connect.service && \
+		echo "WARNING: Placeholder still found in service file!" || \
+		echo "Placeholder successfully replaced"
+	# panelsdcc-connect-wifi-fallback.service is installed by dh_install from lib/systemd/system/
+	# (do not copy it into debian/tmp — that leaves an unconsumed file and dh_missing fails)
+
+override_dh_auto_clean:
+	# Use a local Maven repository in the build directory to avoid permission issues with fakeroot
+	mvn clean -Dmaven.repo.local=$$(pwd)/.m2/repository || true
+

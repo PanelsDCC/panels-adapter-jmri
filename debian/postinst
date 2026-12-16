@@ -1,0 +1,94 @@
+#!/bin/bash
+set -e
+
+# Post-installation script for panelsdcc-connect
+
+# Create dcc-io system user if it doesn't exist
+if ! id -u dcc-io >/dev/null 2>&1; then
+    echo "Creating dcc-io system user..."
+useradd -r -s /bin/false -d /var/lib/panelsdcc-connect -c "panelsDCC-connect daemon user" dcc-io
+fi
+
+# Add dcc-io user to groups needed for hardware access
+# dialout: for serial/USB serial devices (ttyUSB*, ttyACM*, etc.)
+# plugdev: for USB devices (on some systems)
+# gpio: for GPIO access (Raspberry Pi)
+# i2c: for I2C bus access (Raspberry Pi)
+# spi: for SPI bus access (Raspberry Pi)
+# input: for input devices (sometimes needed)
+# netdev: for NetworkManager/nmcli when not relying solely on systemd SupplementaryGroups
+for group in dialout plugdev gpio i2c spi input netdev; do
+    if getent group "$group" >/dev/null 2>&1; then
+        if ! id -nG dcc-io | grep -qw "$group"; then
+            echo "Adding dcc-io user to $group group for hardware access..."
+            usermod -a -G "$group" dcc-io
+        fi
+    fi
+done
+
+# Create working directory
+mkdir -p /var/lib/panelsdcc-connect/uploads /var/lib/panelsdcc-connect/addons
+chown dcc-io:dcc-io /var/lib/panelsdcc-connect
+chown dcc-io:dcc-io /var/lib/panelsdcc-connect/uploads /var/lib/panelsdcc-connect/addons
+chmod 755 /var/lib/panelsdcc-connect
+chmod 755 /var/lib/panelsdcc-connect/uploads /var/lib/panelsdcc-connect/addons
+
+# Create config directory
+mkdir -p /etc/panelsdcc-connect
+chown root:root /etc/panelsdcc-connect
+chmod 755 /etc/panelsdcc-connect
+
+# Ensure WiFi hotspot secrets/profile exist on first install (Bookworm+ NetworkManager path).
+if [ -x /usr/local/bin/panelsdcc-connect-wifi ]; then
+    /usr/local/bin/panelsdcc-connect-wifi ensure-hotspot-profile >/dev/null 2>&1 || {
+        echo "WARNING: Unable to pre-create hotspot profile. WiFi helper will retry on first use."
+    }
+fi
+
+# Reload systemd to pick up new service file
+systemctl daemon-reload
+
+# Check if JMRI is installed
+if [ ! -L /opt/jmri/current ] && [ ! -d /opt/jmri/current ]; then
+    echo ""
+    echo "JMRI is not installed. Installing latest production release..."
+    if [ -x /usr/local/bin/jmri-install ]; then
+        /usr/local/bin/jmri-install --latest || {
+            echo ""
+            echo "WARNING: Failed to automatically install JMRI."
+            echo "Please run 'sudo jmri-install' manually to install JMRI before starting the service."
+            echo ""
+            exit 0
+        }
+    else
+        echo "WARNING: jmri-install script not found."
+        echo "Please run 'sudo jmri-install' to install JMRI before starting the service."
+        echo ""
+        exit 0
+    fi
+fi
+
+# Enable and start the service if JMRI is available
+if systemctl is-enabled panelsdcc-connect >/dev/null 2>&1; then
+    echo "Service already enabled."
+else
+    systemctl enable panelsdcc-connect
+fi
+
+if systemctl is-enabled panelsdcc-connect-wifi-fallback >/dev/null 2>&1; then
+    echo "WiFi fallback service already enabled."
+else
+    systemctl enable panelsdcc-connect-wifi-fallback || true
+fi
+
+if systemctl is-active panelsdcc-connect >/dev/null 2>&1; then
+    echo "Restarting panelsdcc-connect to apply group membership (e.g. netdev for WiFi)..."
+    systemctl restart panelsdcc-connect || echo "Failed to restart service. Check logs with: journalctl -u panelsdcc-connect"
+else
+    echo "Starting panelsdcc-connect service..."
+    systemctl start panelsdcc-connect || echo "Failed to start service. Check logs with: journalctl -u panelsdcc-connect"
+fi
+
+# DEBHELPER
+exit 0
+
