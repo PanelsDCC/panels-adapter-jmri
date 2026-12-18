@@ -1,6 +1,7 @@
 package cc.panelsd.connect.core.impl.dccpp;
 
 import cc.panelsd.connect.core.AccessoryController;
+import cc.panelsd.connect.core.CvProgrammer;
 import cc.panelsd.connect.core.ProgrammerSession;
 import cc.panelsd.connect.core.SystemConfig;
 import cc.panelsd.connect.core.ThrottleSession;
@@ -9,6 +10,7 @@ import cc.panelsd.connect.core.events.DccEventBus;
 import cc.panelsd.connect.core.events.DccEventType;
 import cc.panelsd.connect.core.impl.common.BaseCommandStationConnection;
 import cc.panelsd.connect.core.impl.common.JmriAccessoryController;
+import cc.panelsd.connect.core.impl.common.JmriCvProgrammer;
 import cc.panelsd.connect.core.impl.common.JmriProgrammerSession;
 import cc.panelsd.connect.core.impl.common.JmriThrottleSession;
 
@@ -212,6 +214,21 @@ public final class DccppConnection extends BaseCommandStationConnection {
     @Override
     public ProgrammerSession getProgrammer() {
         return programmerSession;
+    }
+
+    @Override
+    public CvProgrammer openServiceProgrammer() {
+        return JmriCvProgrammer.service(memo.getProgrammerManager());
+    }
+
+    @Override
+    public boolean opsModeAvailable() {
+        return JmriCvProgrammer.opsAvailable(memo.getProgrammerManager());
+    }
+
+    @Override
+    public CvProgrammer openOpsProgrammer(int address, boolean longAddress) {
+        return JmriCvProgrammer.ops(memo.getProgrammerManager(), address, longAddress);
     }
 
     @Override

@@ -53,6 +53,29 @@ public interface CommandStationConnection extends Closeable {
     ProgrammerSession getProgrammer();
 
     /**
+     * Service-mode programmer for the programming track, or null when this station has none.
+     * Callers must {@link CvProgrammer#close()} it.
+     */
+    default CvProgrammer openServiceProgrammer() {
+        return null;
+    }
+
+    /**
+     * @return true when this station can address a decoder on the mainline.
+     */
+    default boolean opsModeAvailable() {
+        return false;
+    }
+
+    /**
+     * Programming-on-main programmer for one address, or null when unsupported.
+     * Callers must {@link CvProgrammer#close()} it.
+     */
+    default CvProgrammer openOpsProgrammer(int address, boolean longAddress) {
+        return null;
+    }
+
+    /**
      * Access accessory (turnout, route, etc.) control bound to this connection.
      */
     AccessoryController getAccessoryController();

@@ -9,6 +9,8 @@ import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -22,6 +24,7 @@ public final class ConnectAdapterClient extends WebSocketClient {
     private final JsonMessageHandler legacyHandler;
     private final JsonObject capabilityReport;
     private final DccIoServiceImpl service;
+    private final ProgrammingCoordinator programming;
 
     public ConnectAdapterClient(
             URI serverUri,
@@ -38,6 +41,31 @@ public final class ConnectAdapterClient extends WebSocketClient {
         this.legacyHandler = legacyHandler;
         this.capabilityReport = capabilityReport != null ? capabilityReport : new JsonObject();
         this.service = service;
+        this.programming = new ProgrammingCoordinator(() -> {
+            List<ProgrammingCoordinator.Station> rows = new ArrayList<>();
+            if (service == null) {
+                return rows;
+            }
+            for (CommandStationConnection connection : service.getConnections()) {
+                rows.add(ProgrammingCoordinator.station(connection));
+            }
+            return rows;
+        });
+    }
+
+    /** Replace the registration payload and re-register so Connect broadcasts the new capabilities. */
+    public void replaceCapabilities(JsonObject next) {
+        synchronized (capabilityReport) {
+            capabilityReport.entrySet().clear();
+            if (next != null) {
+                for (String key : next.keySet()) {
+                    capabilityReport.add(key, next.get(key));
+                }
+            }
+        }
+        if (isOpen()) {
+            sendRegister();
+        }
     }
 
     public void publishStatus(JsonObject report) {
@@ -54,6 +82,11 @@ public final class ConnectAdapterClient extends WebSocketClient {
 
     @Override
     public void onOpen(ServerHandshake handshakedata) {
+        sendRegister();
+        System.out.println("Connect adapter registered on " + getURI());
+    }
+
+    private void sendRegister() {
         JsonObject envelope = new JsonObject();
         envelope.addProperty("type", "session.register");
         JsonObject data = new JsonObject();
@@ -63,12 +96,13 @@ public final class ConnectAdapterClient extends WebSocketClient {
         if (token != null && !token.isBlank()) {
             data.addProperty("token", token.trim());
         }
-        if (capabilityReport.size() > 0) {
-            data.add("capabilities", capabilityReport);
+        synchronized (capabilityReport) {
+            if (capabilityReport.size() > 0) {
+                data.add("capabilities", capabilityReport.deepCopy());
+            }
         }
         envelope.add("data", data);
         send(envelope.toString());
-        System.out.println("Connect adapter registered on " + getURI());
     }
 
     @Override
@@ -83,6 +117,10 @@ public final class ConnectAdapterClient extends WebSocketClient {
             return;
         }
         String category = msg.get("category").getAsString();
+        if ("session".equals(category)) {
+            handleSession(msg);
+            return;
+        }
         if ("request".equals(category)) {
             handleRequest(msg);
             return;
@@ -168,6 +206,29 @@ public final class ConnectAdapterClient extends WebSocketClient {
         throttleHandler.handle("post", post, "connect-adapter");
     }
 
+    private void handleSession(JsonObject msg) {
+        String type = msg.has("type") ? msg.get("type").getAsString() : "";
+        if (!"participant.down".equals(type) || !msg.has("data") || !msg.get("data").isJsonObject()) {
+            return;
+        }
+        JsonObject data = msg.getAsJsonObject("data");
+        if (data.has("participantId")) {
+            programming.clientLeft(data.get("participantId").getAsString());
+        }
+    }
+
+    private void reply(JsonObject msg, String type, JsonObject body) {
+        JsonObject response = new JsonObject();
+        response.addProperty("protocol", 1);
+        response.addProperty("category", "response");
+        response.addProperty("type", type);
+        if (msg.has("id") && !msg.get("id").isJsonNull()) {
+            response.add("id", msg.get("id"));
+        }
+        response.add("data", body);
+        send(response.toString());
+    }
+
     private void handleRequest(JsonObject msg) {
         if (!msg.has("id")) {
             return;
@@ -177,6 +238,11 @@ public final class ConnectAdapterClient extends WebSocketClient {
                 : new JsonObject();
         String reqType = msg.has("type") ? msg.get("type").getAsString() : "";
         try {
+            if (reqType.startsWith("programming.")) {
+                String source = msg.has("source") ? msg.get("source").getAsString() : "";
+                programming.handle(reqType, msg.get("id").getAsString(), source, data, body -> reply(msg, reqType, body));
+                return;
+            }
             if ("station.action".equals(reqType)) {
                 handleStationAction(msg, data);
                 return;

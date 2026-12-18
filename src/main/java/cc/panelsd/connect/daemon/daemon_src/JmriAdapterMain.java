@@ -97,8 +97,15 @@ public final class JmriAdapterMain {
         client.connectBlocking();
         ConnectAdapterEventBridge.wire(service, client);
         String lastReport = "";
+        String lastCaps = capabilityReport.toString();
         while (client.isOpen()) {
             try {
+                JsonObject caps = buildCapabilityReport(service);
+                String capsText = caps.toString();
+                if (!capsText.equals(lastCaps)) {
+                    client.replaceCapabilities(caps);
+                    lastCaps = capsText;
+                }
                 JsonObject report = buildAdapterReport(service, httpPort);
                 String next = report.toString();
                 if (!next.equals(lastReport)) {
@@ -133,7 +140,69 @@ public final class JmriAdapterMain {
         }
         caps.add("controllers", controllers);
         caps.addProperty("note", "Roles are assigned inside the adapter, not by Connect.");
+        caps.add("cvProgramming", cvProgramming(service));
         return caps;
+    }
+
+    /**
+     * Software support is always advertised. Read and write flags follow the live programmers,
+     * so a station without a global programmer does not claim service-mode reads.
+     */
+    private static JsonObject cvProgramming(DccIoServiceImpl service) {
+        boolean serviceMode = false;
+        boolean serviceRead = false;
+        boolean serviceWrite = false;
+        boolean pom = false;
+        boolean pomRead = false;
+        boolean pomWrite = false;
+        for (CommandStationConnection connection : service.getConnections()) {
+            if (!connection.isConnected()) {
+                continue;
+            }
+            cc.panelsd.connect.core.CvProgrammer serviceProgrammer = connection.openServiceProgrammer();
+            if (serviceProgrammer != null) {
+                serviceMode = true;
+                serviceRead = serviceRead || serviceProgrammer.canRead();
+                serviceWrite = serviceWrite || serviceProgrammer.canWrite();
+                serviceProgrammer.close();
+            }
+            if (connection.opsModeAvailable()) {
+                cc.panelsd.connect.core.CvProgrammer ops = connection.openOpsProgrammer(3, false);
+                if (ops != null) {
+                    pom = true;
+                    pomRead = pomRead || ops.canRead();
+                    pomWrite = pomWrite || ops.canWrite();
+                    ops.close();
+                }
+            }
+        }
+        JsonObject root = new JsonObject();
+        JsonArray methods = new JsonArray();
+        methods.add(method("service-mode", "Programming track", "track", true, serviceMode, serviceRead, serviceWrite || !serviceMode));
+        methods.add(method("pom", "Programming on main", "dcc-address", false, pom, pomRead, pomWrite || !pom));
+        root.add("methods", methods);
+        return root;
+    }
+
+    private static JsonObject method(
+            String id,
+            String label,
+            String targetType,
+            boolean exclusive,
+            boolean available,
+            boolean read,
+            boolean write) {
+        JsonObject method = new JsonObject();
+        method.addProperty("id", id);
+        method.addProperty("label", label);
+        method.addProperty("targetType", targetType);
+        method.addProperty("exclusive", exclusive);
+        method.addProperty("available", available);
+        JsonObject operations = new JsonObject();
+        operations.addProperty("read", available && read);
+        operations.addProperty("write", available ? write : true);
+        method.add("operations", operations);
+        return method;
     }
 
     private static JsonObject buildAdapterReport(DccIoServiceImpl service, int httpPort) {
